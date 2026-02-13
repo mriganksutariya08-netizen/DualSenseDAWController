@@ -20,9 +20,17 @@ from config import (
     RIGHT_STICK_MODE,
     RADIAL_REQUIRE_CENTER,
     AXIS_THRESHOLD,
+    CC_ACTION,
 )
 
 # =============================
+
+# Central CC action definitions for digital button mappings.
+# Use in layer outputs as: ("CC_ACTION", "ACTION_NAME")
+CC_ACTION_MAP = {
+    # "MUTE": {"cc": 20, "on": 127, "off": 0},
+    # "SOLO": {"cc": 21, "on": 127, "off": 0},
+}
 
 class MappingEngine:
 
@@ -257,6 +265,25 @@ class MappingEngine:
 
         return None
 
+
+    def _resolve_button_output(self, layer, control):
+
+        output = self.layer_outputs.get(layer, {}).get(control)
+
+        if not (isinstance(output, tuple) and len(output) == 2):
+            return output
+
+        output_type, value = output
+
+        if output_type != CC_ACTION or not isinstance(value, str):
+            return output
+
+        cc_definition = CC_ACTION_MAP.get(value)
+        if cc_definition is None:
+            return None
+
+        return (output_type, cc_definition)
+
     # ==========================================================
     # Public API
     # ==========================================================
@@ -306,6 +333,6 @@ class MappingEngine:
         # --------------------------------------------------
 
         if event.type in ("BUTTON_DOWN", "BUTTON_UP"):
-            return self.layer_outputs.get(layer, {}).get(event.control)
+            return self._resolve_button_output(layer, event.control)
 
         return None
