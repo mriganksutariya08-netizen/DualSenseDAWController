@@ -36,12 +36,12 @@ class MidiEngine:
         """Change active MIDI channel."""
         self.channel = self._clamp_channel(channel)
 
-    def send_cc(self, control, value):
-        """Send Control Change."""
+    def send_cc(self, cc_number, value, channel=None):
+        """Send Control Change, optionally overriding channel."""
         msg = mido.Message(
             "control_change",
-            channel=self.channel,
-            control=self._clamp_7bit(control),
+            channel=self.channel if channel is None else self._clamp_channel(channel),
+            control=self._clamp_7bit(cc_number),
             value=self._clamp_7bit(value),
         )
         self.port.send(msg)

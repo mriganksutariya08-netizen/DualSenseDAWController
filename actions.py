@@ -39,7 +39,7 @@ class ActionExecutor:
         # ------------------------------------------------------
 
         if isinstance(action, dict) and action.get("type") == CC_ACTION:
-            self.midi.send_cc(action["cc"], action["value"])
+            self._handle_continuous_cc(action)
             return
 
         # ------------------------------------------------------
@@ -61,6 +61,15 @@ class ActionExecutor:
                 self._send_mcu(value, event)
                 return
 
+
+    def _handle_continuous_cc(self, action):
+
+        self.midi.send_cc(
+            action["cc"],
+            action["value"],
+            channel=action.get("channel"),
+        )
+
     # ==========================================================
     # NOTE ACTION
     # ==========================================================
@@ -77,13 +86,24 @@ class ActionExecutor:
     # DIGITAL CC ACTION (Button CC)
     # ==========================================================
 
-    def _handle_digital_cc(self, cc, event):
+    def _handle_digital_cc(self, cc_config, event):
+
+        if isinstance(cc_config, dict):
+            cc_number = cc_config["cc"]
+            on_value = cc_config.get("on", 127)
+            off_value = cc_config.get("off", 0)
+            channel = cc_config.get("channel")
+        else:
+            cc_number = cc_config
+            on_value = 127
+            off_value = 0
+            channel = None
 
         if event.type == "BUTTON_DOWN":
-            self.midi.send_cc(cc, 127)
+            self.midi.send_cc(cc_number, on_value, channel=channel)
 
         elif event.type == "BUTTON_UP":
-            self.midi.send_cc(cc, 0)
+            self.midi.send_cc(cc_number, off_value, channel=channel)
 
     # ==========================================================
     # MCU ACTION (Mackie Control Protocol)
